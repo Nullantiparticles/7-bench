@@ -1,5 +1,21 @@
 export const CHANGELOG = [
   {
+    version: '3.7.1',
+    date: '2026-12-27',
+    title: 'Small fixes',
+    changes: [
+      ['fixed', 'Small fixes.'],
+    ],
+  },
+  {
+    version: '3.7.0',
+    date: '2026-12-27',
+    title: 'Small fixes',
+    changes: [
+      ['fixed', 'Small fixes.'],
+    ],
+  },
+  {
     version: '3.6.9',
     date: '2026-12-26',
     title: 'Class and weapon names',

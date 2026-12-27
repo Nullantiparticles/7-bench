@@ -2,7 +2,7 @@
 // @name         7Protox
 // @namespace    null.protox.7tv
 // @icon         https://7protox.7protox.workers.dev/favicon.png?v=4
-// @version      3.6.9
+// @version      3.7.1
 // @description  7TV emotes, personal emotes, paints and badges in protox.io
 // @match        https://protox.io/*
 // @match        https://*.protox.io/*
@@ -1801,7 +1801,7 @@
     const box = document.createElement('div');
     box.style.cssText = 'width:min(460px,94vw);max-height:86vh;display:flex;flex-direction:column;background:var(--tv7-panel);-webkit-backdrop-filter:blur(var(--tv7-blur));backdrop-filter:blur(var(--tv7-blur));box-shadow:0 10px 40px rgba(0,0,0,.6);overflow:hidden';
     box.innerHTML = '<div id="tv7k-head" class="tv7-title" style="display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--tv7-line);font-size:22px"><span>Clan paint</span><span style="flex:1"></span><span id="tv7k-x" style="cursor:pointer;font-size:20px;line-height:1;opacity:.7">&times;</span></div>' +
-      '<div style="padding:12px 16px 0"><select id="tv7k-clan" style="width:100%"></select></div>' +
+      '<div style="padding:12px 16px 0;display:flex;flex-direction:column;gap:8px"><select id="tv7k-clan" style="width:100%"></select><input id="tv7k-q" type="search" placeholder="Search paints" autocomplete="off" spellcheck="false" style="display:none;width:100%;box-sizing:border-box;padding:7px 9px"></div>' +
       '<div style="padding:16px;text-align:center"><span id="tv7k-prev" style="font-size:26px;font-weight:800"></span><div id="tv7k-desc" style="margin-top:6px;font-size:12px;color:var(--tv7-dim)">Everyone with 7Protox sees this on your clan tag.</div></div>' +
       '<div id="tv7k-list" style="overflow-y:auto;max-height:46vh;padding:0 12px 10px"></div>' +
       '<div style="display:flex;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid var(--tv7-line)"><span id="tv7k-status" style="flex:1;font-size:12px;color:var(--tv7-dim)"></span><button id="tv7k-save" class="tv7-primary" style="padding:8px 14px">Save</button></div>';
@@ -1814,6 +1814,8 @@
     const status = (t) => { $k('tv7k-status').textContent = t; };
     let owned = [];
     let pick = null;
+    let asAdmin = false;
+    let adminKeyUsed = '';
     const close = () => { bg.style.display = 'none'; };
     const clan = () => clans.get($k('tv7k-clan').value);
     const preview = () => {
@@ -1841,14 +1843,28 @@
         list.appendChild(r);
       };
       row('', 'No clan paint', null);
-      if (!owned.length) {
+      const q = asAdmin ? $k('tv7k-q').value.trim().toLowerCase() : '';
+      const shown = q ? owned.filter((p) => (p.name || '').toLowerCase().includes(q)) : owned;
+      if (asAdmin && !owned.length) {
+        const n = document.createElement('div');
+        n.style.cssText = 'padding:8px 10px;color:var(--tv7-dim)';
+        n.textContent = 'Couldn\'t load the 7TV paint list. The reason is shown below.';
+        list.appendChild(n);
+      } else if (!owned.length) {
         const n = document.createElement('div');
         n.style.cssText = 'padding:8px 10px;color:var(--tv7-dim)';
         n.textContent = 'No paints found on your 7TV account. Clan paints have to be ones you own on 7TV.';
         list.appendChild(n);
       }
-      owned.forEach((p) => row(p.id, p.name, paintToCss(p)));
+      shown.slice(0, 150).forEach((p) => row(p.id, p.name, paintToCss(p)));
+      if (shown.length > 150) {
+        const n = document.createElement('div');
+        n.style.cssText = 'padding:8px 10px;color:var(--tv7-dim)';
+        n.textContent = (shown.length - 150) + ' more. Search to find one.';
+        list.appendChild(n);
+      }
     };
+    $k('tv7k-q').addEventListener('input', render);
     $k('tv7k-x').onclick = close;
     bg.addEventListener('mousedown', (e) => { if (e.target === bg) close(); });
     $k('tv7k-clan').onchange = () => { pick = null; render(); preview(); };
@@ -1856,11 +1872,13 @@
       const c = clan();
       const me = Object.keys(CONFIG.nameMap)[0] || GM_getValue('freeName', null);
       const token = me && getTokens()[String(me).toLowerCase()];
-      if (!c || !token) return status('Link your 7TV first.');
+      if (!c) return status('Pick a clan first.');
+      if (!asAdmin && !token) return status('Link your 7TV first.');
       const paint = pick === null ? c.paint || '' : pick;
       status('Saving…');
       try {
-        await request('POST', CONFIG.registryUrl + '/clan/paint', { name: me, token, tag: c.tag, paint });
+        if (asAdmin) await request('POST', CONFIG.registryUrl + '/admin/clans', { tag: c.tag, paint }, adminHeaders(adminKeyUsed));
+        else await request('POST', CONFIG.registryUrl + '/clan/paint', { name: me, token, tag: c.tag, paint });
         const chosen = owned.find((x) => x.id === paint);
         if (chosen) clanCss.set(paint, paintToCss(chosen));
         c.paint = paint || null;
@@ -1875,15 +1893,55 @@
     return {
       open: async () => {
         applyTheme();
-        const mine = myClans();
+        // Admins (admin code saved in Link 7TV & settings) can change any clan's paint to any paint.
+        adminKeyUsed = GM_getValue('adminKey', '');
+        asAdmin = false;
+        if (adminKeyUsed) {
+          try { await request('GET', CONFIG.registryUrl + '/admin/check', null, adminHeaders(adminKeyUsed)); asAdmin = true; } catch (e) {
+            if (e.status === 403) GM_setValue('adminKey', '');
+          }
+        }
+        const mine = asAdmin ? [...clans.values()].sort((a, b) => a.tag.localeCompare(b.tag)) : myClans();
         const sel = $k('tv7k-clan');
         sel.textContent = '';
-        mine.forEach((c) => sel.appendChild(Object.assign(document.createElement('option'), { value: c.tag.toLowerCase(), textContent: '[' + c.tag + ']' })));
+        mine.forEach((c) => sel.appendChild(Object.assign(document.createElement('option'), { value: c.tag.toLowerCase(), textContent: '[' + c.tag + ']' + (asAdmin && c.paint ? '' : asAdmin ? '  (no paint)' : '') })));
         sel.style.display = mine.length > 1 ? '' : 'none';
+        $k('tv7k-q').style.display = asAdmin ? '' : 'none';
+        $k('tv7k-q').value = '';
+        $k('tv7k-desc').textContent = asAdmin ? 'Admin: you can give any clan any paint.' : 'Everyone with 7Protox sees this on your clan tag.';
         pick = null;
         owned = [];
         bg.style.display = 'flex';
         render(); preview();
+        if (!mine.length) return status(asAdmin ? 'No clans yet. Add one on the admin page.' : 'You don\'t own a clan.');
+        if (asAdmin) {
+          status('Loading paints…');
+          const problems = [];
+          // 1. The worker's saved copy of the 7TV catalog.
+          try { owned = (await request('GET', CONFIG.registryUrl + '/admin/cosmetics', null, adminHeaders(adminKeyUsed))).paints || []; }
+          catch (e) { problems.push('7Protox server: ' + e.message); }
+          // 2. Straight from 7TV, in this browser (7TV sometimes answers servers with nothing).
+          if (!owned.length) {
+            try {
+              const q = 'query AllCosmetics($list:[ObjectID!]){cosmetics(list:$list){paints{id name function color angle shape image_url repeat stops{at color} shadows{x_offset y_offset radius color}}}}';
+              const r = await request('POST', API + '/gql', { query: q, variables: { list: [] } });
+              owned = (r && r.data && r.data.cosmetics && r.data.cosmetics.paints) || [];
+              if (!owned.length) problems.push('7TV sent an empty paint list');
+            } catch (e) { problems.push('7TV: ' + e.message); }
+          }
+          // 3. At least the paints on your own 7TV account.
+          let note = '';
+          if (!owned.length && Object.keys(CONFIG.nameMap)[0]) {
+            try {
+              owned = (await request('GET', CONFIG.registryUrl + '/clan/paints?name=' + encodeURIComponent(Object.keys(CONFIG.nameMap)[0]))).paints || [];
+              if (owned.length) note = 'Showing only your own 7TV paints: the full list couldn\'t be loaded.';
+            } catch (e) { problems.push('your 7TV paints: ' + e.message); }
+          }
+          owned.sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+          status(owned.length ? note : 'Couldn\'t load paints (' + problems.join('; ') + ').');
+          render(); preview();
+          return;
+        }
         const me = Object.keys(CONFIG.nameMap)[0];
         if (!me) return status('Link your 7TV account to use your paints for the clan.');
         status('Loading your 7TV paints…');
@@ -2496,7 +2554,7 @@
       anchor = el;
       applyTheme();
       refreshMe();
-      clanItem.style.display = myClans().length ? 'flex' : 'none';
+      clanItem.style.display = myClans().length || GM_getValue('adminKey', '') ? 'flex' : 'none';
       statusLine.textContent = net.list === 'fail' && net.tv === 'fail' ? 'Can\'t reach 7Protox or 7TV right now: names, paints and emotes may be missing.'
         : net.list === 'fail' ? 'Can\'t reach the 7Protox shared list right now: names and paints may be out of date.'
         : net.tv === 'fail' ? 'Can\'t reach 7TV right now: emotes may be missing.' : '';
