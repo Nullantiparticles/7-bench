@@ -50,20 +50,37 @@
         "slow2": 0,
         "msPerMsg": 0
       }
+    },
+    {
+      "version": "3.7.1",
+      "note": "Small fixes",
+      "date": "2026-12-27",
+      "fps": 2650,
+      "low1": 1646,
+      "low01": 692,
+      "slow2": 0.015,
+      "msPerMsg": 0.95,
+      "base": {
+        "fps": 2657,
+        "low1": 1953,
+        "low01": 1136,
+        "slow2": 0.002,
+        "msPerMsg": 0
+      }
     }
   ],
   "baseline": {
-    "fps": 2655,
-    "low1": 1829,
-    "low01": 1090,
-    "slow2": 0,
+    "fps": 2657,
+    "low1": 1953,
+    "low01": 1136,
+    "slow2": 0.002,
     "msPerMsg": 0
   },
   "method": "Simulated Protox match in Chromium: uncapped game loop at about 3,000 FPS, mouse locked, FPS/ping/timer/network counters updating, a 1,000 Hz mouse, and a chat message with emotes, mentions and painted names every 0.7 seconds. Each version ran 5 times for 10 seconds, taking turns with runs without 7Protox so both see the same conditions; average FPS is the middle run; the 1% and 0.1% lows and slow frames are taken from all runs together.",
   "updated": "2026-12-27",
   "machine": {
     "cores": 4,
-    "cpu": "Intel(R) Xeon(R) 6975P-C",
+    "cpu": "Intel(R) Xeon(R) 6973P-C",
     "os": "linux"
   }
 }
