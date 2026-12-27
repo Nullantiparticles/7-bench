@@ -42,11 +42,12 @@ jobs:
           VERSIONS: ${{ inputs.versions }}
         run: |
           echo "CPU cores: $(nproc)"
-          if [ -n "$VERSIONS" ]; then
-            node bench/bench.mjs --version "$VERSIONS"
-          else
-            node bench/bench.mjs
+          if [ -z "$VERSIONS" ]; then
+            # The current script, plus any of the 3 newest versions without results yet.
+            VERSIONS="$(node bench/pick-versions.mjs)"
           fi
+          echo "Testing: $VERSIONS"
+          node bench/bench.mjs --version "$VERSIONS"
 
       - name: Save results as JSON
         run: |

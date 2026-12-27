@@ -14,6 +14,7 @@ A run takes about 3 minutes per version. Results change a little from run to run
 ## Files
 
 - `bench/bench.mjs` — the benchmark
+- `bench/pick-versions.mjs` — picks what each run tests: the current script plus any of the 3 newest versions without results
 - `bench/versions/` — every tested version of the script
 - `src/7protox.user.js` — the script to test
 - `src/perf.js`, `results/perf.json` — results (written by the workflow)
