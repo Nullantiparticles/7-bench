@@ -1,0 +1,63 @@
+name: Benchmark
+
+# Runs on GitHub's free 4-core Linux machines (public repos) whenever a new 7Protox script is
+# pushed to src/7protox.user.js, or by hand from the Actions tab. Results are committed to
+# results/perf.json, which the 7Protox home page reads.
+on:
+  push:
+    branches: [main]
+    paths: ['src/7protox.user.js']
+  workflow_dispatch:
+    inputs:
+      versions:
+        description: 'Versions to re-test, comma separated, e.g. 3.6.7,3.6.8 (leave empty for the current script)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: benchmark
+  cancel-in-progress: false
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: Run the benchmark
+        env:
+          VERSIONS: ${{ inputs.versions }}
+        run: |
+          echo "CPU cores: $(nproc)"
+          if [ -n "$VERSIONS" ]; then
+            node bench/bench.mjs --version "$VERSIONS"
+          else
+            node bench/bench.mjs
+          fi
+
+      - name: Save results as JSON
+        run: |
+          mkdir -p results
+          node --input-type=module -e "import { PERF } from './src/perf.js'; import fs from 'fs'; fs.writeFileSync('results/perf.json', JSON.stringify(PERF, null, 2) + '\n');"
+
+      - name: Commit results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/perf.js results/perf.json bench/versions
+          if git diff --cached --quiet; then echo "No new results"; exit 0; fi
+          git commit -m "Benchmark results ($(date -u +%Y-%m-%d))"
+          git push

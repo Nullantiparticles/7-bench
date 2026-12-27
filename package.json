@@ -1,0 +1,12 @@
+{
+  "name": "7protox-bench",
+  "private": true,
+  "type": "module",
+  "description": "Performance benchmark for 7Protox, run on GitHub's 4-core machines",
+  "scripts": {
+    "bench": "node bench/bench.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.0"
+  }
+}
