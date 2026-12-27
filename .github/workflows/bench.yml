@@ -1,12 +1,12 @@
 name: Benchmark
 
 # Runs on GitHub's free 4-core Linux machines (public repos) whenever a new 7Protox script is
-# pushed to src/7protox.user.js, or by hand from the Actions tab. Results are committed to
+# pushed to src/7protox.user.js (or the benchmark itself changes), or by hand from the Actions tab. Results are committed to
 # results/perf.json, which the 7Protox home page reads.
 on:
   push:
     branches: [main]
-    paths: ['src/7protox.user.js']
+    paths: ['src/7protox.user.js', 'bench/bench.mjs', 'bench/pick-versions.mjs', '.github/workflows/bench.yml']
   workflow_dispatch:
     inputs:
       versions:
