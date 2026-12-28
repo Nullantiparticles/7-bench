@@ -1,5 +1,14 @@
 export const CHANGELOG = [
   {
+    version: '3.8.0',
+    date: '2026-12-27',
+    title: 'New cosmetics notice',
+    changes: [
+      ['new', 'A notice in the corner when you get a new paint or badge on your 7TV account, with a button to try it on. It never shows during a match.'],
+      ['new', 'A notice when every paint and badge is unlocked for you.'],
+    ],
+  },
+  {
     version: '3.7.1',
     date: '2026-12-27',
     title: 'Small fixes',

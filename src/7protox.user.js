@@ -2,7 +2,7 @@
 // @name         7Protox
 // @namespace    null.protox.7tv
 // @icon         https://7protox.7protox.workers.dev/favicon.png?v=4
-// @version      3.7.1
+// @version      3.8.0
 // @description  7TV emotes, personal emotes, paints and badges in protox.io
 // @match        https://protox.io/*
 // @match        https://*.protox.io/*
@@ -257,6 +257,7 @@
         applyRegistryData(r, false);
         net.list = 'ok';
         noteFreePaints(r.free || []);
+        noteNewCosmetics(r);
         const keep = { links: r.links || {}, sets: r.sets || {}, overrides: r.overrides || {}, choices: r.choices || {}, global: r.global || [], reserved: r.reserved || null, clans: r.clans || {} };
         const sig = JSON.stringify(keep);
         if (sig !== lastRegistrySig) { lastRegistrySig = sig; GM_setValue('registryCache', { at: Date.now(), r: keep }); }
@@ -1282,6 +1283,76 @@
       setTimeout(() => n.close(), 20000);
     };
     setTimeout(() => whenCalm(show), 4000);
+  }
+
+  // A notice when you get new paints or badges: new ones on your 7TV account, or an admin
+  // unlocking everything for you. Nothing shows the first time (that only records what you have).
+  // Your 7TV items are checked at most every 30 minutes, and only outside matches.
+  const OWNED_CHECK_MS = 30 * 60 * 1000;
+  let lastOwnedCheck = 0;
+  let ownedChecking = false;
+  function cosNotice(text) {
+    setTimeout(() => whenCalm(() => {
+      const n = cornerNotice(text, 'Try it on', () => { n.close(); if (openPaintPicker) openPaintPicker(); });
+      setTimeout(() => n.close(), 20000);
+    }), 4000);
+  }
+  function countText(p, b) {
+    const parts = [];
+    if (p) parts.push(p === 1 ? 'a new paint' : p + ' new paints');
+    if (b) parts.push(b === 1 ? 'a new badge' : b + ' new badges');
+    return parts.join(' and ');
+  }
+  function noteNewCosmetics(r) {
+    if (!CONFIG.registryUrl) return;
+    const linkedName = Object.keys(CONFIG.nameMap)[0] || '';
+    const name = linkedName || GM_getValue('freeName', '') || '';
+    if (!name) return;
+    const lower = name.toLowerCase();
+    const prev = GM_getValue('seenCos', null);
+    const same = !!(prev && prev.name === lower);
+    const unlockedNow = Array.isArray(r.unlocked) && r.unlocked.some((n) => String(n).toLowerCase() === lower);
+    if (unlockedNow) {
+      if (same && !prev.unlocked) cosNotice('An admin unlocked every 7TV paint and badge for you. Pick any of them in 7PROTOX → Paint & badge.');
+      if (!same || !prev.unlocked) GM_setValue('seenCos', { name: lower, unlocked: true, paints: [], badges: [] });
+      return;
+    }
+    // Back from "all unlocked", or a new name: start a fresh baseline without a notice.
+    const baseline = !same || prev.unlocked;
+    if (!linkedName) {
+      if (baseline) GM_setValue('seenCos', { name: lower, unlocked: false, paints: [], badges: [] });
+      return;
+    }
+    if (ownedChecking || (!baseline && Date.now() - lastOwnedCheck < OWNED_CHECK_MS)) return;
+    ownedChecking = true;
+    whenCalm(async () => {
+      try {
+        const owned = await request('GET', CONFIG.registryUrl + '/owned?name=' + encodeURIComponent(linkedName) + '&t=' + Date.now());
+        lastOwnedCheck = Date.now();
+        // 7TV sometimes only shares what you have on; that list changes whenever you swap,
+        // so it can't tell what's new.
+        if (!owned || owned.source !== 'owned') return;
+        const free = new Set(owned.free || []);
+        const paints = (owned.paints || []).filter((x) => !free.has(x.id));
+        const badges = owned.badges || [];
+        const cur = GM_getValue('seenCos', null);
+        if (!baseline && cur && cur.name === lower && !cur.unlocked) {
+          const oldP = new Set(cur.paints || []);
+          const oldB = new Set(cur.badges || []);
+          const newP = paints.filter((x) => !oldP.has(x.id));
+          const newB = badges.filter((x) => !oldB.has(x.id));
+          if (newP.length || newB.length) {
+            const one = newP.length + newB.length === 1 ? (newP[0] || newB[0]) : null;
+            cosNotice(one && one.name ? 'You got a new ' + (newP.length ? 'paint' : 'badge') + ': ' + one.name + '.' : 'You got ' + countText(newP.length, newB.length) + '.');
+          }
+        }
+        GM_setValue('seenCos', { name: lower, unlocked: false, paints: paints.map((x) => x.id), badges: badges.map((x) => x.id) });
+      } catch (e) {
+        lastOwnedCheck = Date.now();
+      } finally {
+        ownedChecking = false;
+      }
+    });
   }
 
   // A small notice in the corner of the page, with an optional button.
