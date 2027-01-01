@@ -2,7 +2,7 @@
 // @name         7Protox
 // @namespace    null.protox.7tv
 // @icon         https://7protox.7protox.workers.dev/favicon.png?v=4
-// @version      3.8.0
+// @version      3.9.0
 // @description  7TV emotes, personal emotes, paints and badges in protox.io
 // @match        https://protox.io/*
 // @match        https://*.protox.io/*
@@ -1319,19 +1319,15 @@
     }
     // Back from "all unlocked", or a new name: start a fresh baseline without a notice.
     const baseline = !same || prev.unlocked;
-    if (!linkedName) {
-      if (baseline) GM_setValue('seenCos', { name: lower, unlocked: false, paints: [], badges: [] });
-      return;
-    }
     if (ownedChecking || (!baseline && Date.now() - lastOwnedCheck < OWNED_CHECK_MS)) return;
     ownedChecking = true;
     whenCalm(async () => {
       try {
-        const owned = await request('GET', CONFIG.registryUrl + '/owned?name=' + encodeURIComponent(linkedName) + '&t=' + Date.now());
+        const owned = await request('GET', CONFIG.registryUrl + '/owned?name=' + encodeURIComponent(name) + '&t=' + Date.now());
         lastOwnedCheck = Date.now();
         // 7TV sometimes only shares what you have on; that list changes whenever you swap,
         // so it can't tell what's new.
-        if (!owned || owned.source !== 'owned') return;
+        if (!owned || (owned.source !== 'owned' && owned.source !== 'free')) return;
         const free = new Set(owned.free || []);
         const paints = (owned.paints || []).filter((x) => !free.has(x.id));
         const badges = owned.badges || [];

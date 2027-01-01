@@ -1,5 +1,14 @@
 export const CHANGELOG = [
   {
+    version: '3.9.0',
+    date: '2027-01-01',
+    title: 'The 1-month badge',
+    changes: [
+      ['new', 'Everyone who has used 7Protox for a month gets 7TV\'s 1 Month Subscriber badge, with or without a linked 7TV account. If you were already using 7Protox today, you have it now. Pick it in Paint & badge.'],
+      ['new', 'Players without a linked 7TV account also get the new badge notice.'],
+    ],
+  },
+  {
     version: '3.8.0',
     date: '2026-12-27',
     title: 'New cosmetics notice',
