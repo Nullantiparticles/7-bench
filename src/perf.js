@@ -86,20 +86,37 @@ export const PERF = {
         "slow2": 0,
         "msPerMsg": 0
       }
+    },
+    {
+      "version": "3.9.0",
+      "note": "The 1-month badge",
+      "date": "2027-01-01",
+      "fps": 2651,
+      "low1": 1697,
+      "low01": 708,
+      "slow2": 0.013,
+      "msPerMsg": 0.81,
+      "base": {
+        "fps": 2662,
+        "low1": 2043,
+        "low01": 1138,
+        "slow2": 0,
+        "msPerMsg": 0
+      }
     }
   ],
   "baseline": {
-    "fps": 2652,
-    "low1": 1750,
-    "low01": 1071,
+    "fps": 2662,
+    "low1": 2043,
+    "low01": 1138,
     "slow2": 0,
     "msPerMsg": 0
   },
   "method": "Simulated Protox match in Chromium: uncapped game loop at about 3,000 FPS, mouse locked, FPS/ping/timer/network counters updating, a 1,000 Hz mouse, and a chat message with emotes, mentions and painted names every 0.7 seconds. Each version ran 5 times for 10 seconds, taking turns with runs without 7Protox so both see the same conditions; average FPS is the middle run; the 1% and 0.1% lows and slow frames are taken from all runs together.",
-  "updated": "2026-12-28",
+  "updated": "2027-01-01",
   "machine": {
     "cores": 4,
-    "cpu": "AMD EPYC 7763 64-Core Processor",
+    "cpu": "AMD EPYC 9V45 96-Core Processor",
     "os": "linux"
   }
 };
