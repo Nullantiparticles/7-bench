@@ -1,5 +1,13 @@
 export const CHANGELOG = [
   {
+    version: '3.9.1',
+    date: '2027-01-01',
+    title: 'Emotes only in chat',
+    changes: [
+      ['fixed', 'Emotes no longer show up outside chat. An emote named like a number, such as 4, turned the match timer and other numbers into emotes.'],
+    ],
+  },
+  {
     version: '3.9.0',
     date: '2027-01-01',
     title: 'The 1-month badge',

@@ -2,7 +2,7 @@
 // @name         7Protox
 // @namespace    null.protox.7tv
 // @icon         https://7protox.7protox.workers.dev/favicon.png?v=4
-// @version      3.9.0
+// @version      3.9.1
 // @description  7TV emotes, personal emotes, paints and badges in protox.io
 // @match        https://protox.io/*
 // @match        https://*.protox.io/*
@@ -963,12 +963,28 @@
     return false;
   }
 
+  // Emotes go only into chat: Protox's chat box, or a chat line (one "name:" in it) on clients
+  // that lay chat out differently. Everything else stays as it is, so a timer showing "4:24"
+  // keeps its 4 even though there's an emote called 4. Each element is checked once.
+  const CHAT_SPOTS = '#chatContainer, #chatMessagesElement';
+  const chatSpot = new WeakMap();
+  function inChat(el) {
+    if (!el) return false;
+    let ok = chatSpot.get(el);
+    if (ok !== undefined) return ok;
+    ok = !!el.closest(CHAT_SPOTS);
+    if (!ok && CONFIG.chatSelector) { try { ok = !!el.closest(CONFIG.chatSelector); } catch (e) {} }
+    for (let e = el, i = 0; !ok && e && e !== document.body && i < 5; e = e.parentElement, i++) if (chatLine(e)) ok = true;
+    chatSpot.set(el, ok);
+    return ok;
+  }
+
   function scan(root) {
     if (!root) return;
     if (root.nodeType === 3 && !mayHaveEmote(root.nodeValue || '')) return;
     for (const node of textNodesIn(root)) {
       if (!node.parentNode || !node.nodeValue || !node.nodeValue.trim()) continue;
-      if (!mayHaveEmote(node.nodeValue)) continue;
+      if (!mayHaveEmote(node.nodeValue) || !inChat(node.parentElement)) continue;
       let personal = null;
       if (links.size) {
         const s = findSender(node);
